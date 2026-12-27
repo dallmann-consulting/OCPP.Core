@@ -54,12 +54,13 @@ namespace OCPP.Core.Management
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
             var configuration = services.GetRequiredService<IConfiguration>();
 
-            // Migrate database, but only when not disabled (needs admin permissions in SQL-Server!)
+            // Wait for the database (e.g. SQL Server starts slower after a reboot) and migrate it,
+            // but only when not disabled (needs admin permissions in SQL-Server!)
             // Server and Management may migrate at the same time (e.g. Docker) => protected by a lock
-            if (configuration.GetValue<bool>("AutoMigrateDB", true))
-            {
-                await dbContext.EnsureMigratedAsync(logger);
-            }
+            bool dbMigrate = configuration.GetValue<bool>("AutoMigrateDB", true);
+            int dbStartupTimeout = configuration.GetValue<int>(DatabaseStartup.StartupTimeoutSetting, DatabaseStartup.DefaultStartupTimeoutSeconds);
+            await DatabaseStartup.PrepareDatabaseAsync(services.GetRequiredService<IServiceScopeFactory>(), dbMigrate,
+                TimeSpan.FromSeconds(Math.Max(0, dbStartupTimeout)), logger);
             // warning if the database schema is older than the application (e.g. no rights for automatic migrations)
             dbContext.LogPendingMigrations(logger);
             // SQLite: server and management write at the same time => WAL mode

@@ -86,15 +86,15 @@ namespace OCPP.Core.Server
                 app.UseDeveloperExceptionPage();
             }
 
-            // Migrate database
-            using var scope = serviceScopeFactory.CreateScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<OCPPCoreContext>();
+            // Wait for the database (e.g. SQL Server starts slower after a reboot) and migrate it,
             // but only when not disabled (needs admin permissions in SQL-Server!)
             bool dbMigrate = Configuration.GetValue<bool>("AutoMigrateDB", true);
-            if (dbMigrate)
-            {
-                dbContext.EnsureMigrated(logger);
-            }
+            int dbStartupTimeout = Configuration.GetValue<int>(DatabaseStartup.StartupTimeoutSetting, DatabaseStartup.DefaultStartupTimeoutSeconds);
+            DatabaseStartup.PrepareDatabaseAsync(serviceScopeFactory, dbMigrate, TimeSpan.FromSeconds(Math.Max(0, dbStartupTimeout)), logger)
+                .GetAwaiter().GetResult();
+
+            using var scope = serviceScopeFactory.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<OCPPCoreContext>();
             // warning if the database schema is older than the application (e.g. no rights for automatic migrations)
             dbContext.LogPendingMigrations(logger);
             // SQLite: server and management write at the same time => WAL mode

@@ -235,6 +235,10 @@ https://dotnetcoretutorials.com/2019/12/23/hosting-an-asp-net-core-web-applicati
 
 Then you can create a website or app-folder in IIS and point to the compiler output folder. If you're using SQL-Server and want integrated security you might also need to configure the app pool.
 
+**Database not available at the start**
+
+After a reboot, a SQL Server on the same machine often needs longer to start than the applications. Both applications therefore wait for the database at the start and retry every 5 seconds, max. `"DbStartupTimeout"` seconds (default 90, 0 = don't wait). With `"AutoMigrateDB": true` the start fails if the database is still not available after that time. Without migration the start continues and the error is logged. In IIS keep the value below the start limit of the ASP.NET Core Module (`startupTimeLimit` in `web.config`, default 120 seconds) or raise that limit too.
+
 ## Run with Docker
 Run ```docker compose up -d``` to start the container. Both services are available immediately (default ports from `compose.yaml`):
 
