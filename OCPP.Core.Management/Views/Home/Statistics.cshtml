@@ -1,0 +1,352 @@
+﻿@using Microsoft.AspNetCore.Mvc.Localization
+@using System.Globalization
+@using OCPP.Core.Management.Statistics
+@model StatisticsViewModel
+@inject IViewLocalizer Localizer
+@{
+    ViewData["Title"] = Localizer["Title"];
+    StatisticsFilter f = Model.Filter;
+    StatisticsResult r = Model.Result;
+    bool perDay = f.Month.HasValue;
+    string periodName = perDay ? new DateTime(f.Year, f.Month.Value, 1).ToString("MMMM yyyy") : f.Year.ToString();
+    int firstYear = r.Years.Count > 0 ? Math.Min(r.Years[0].Number, f.Year) : f.Year;
+    string baseUrl = Url.Action("Statistics");
+    double? change = r.ChangePercent;
+    string resetUrl = baseUrl + "?year=" + f.Year + (f.Month.HasValue ? "&month=" + f.Month : "") + "&split=" + f.Split;
+
+    // chart data (numbers invariant, texts escaped by the serializer)
+    var chartData = new
+    {
+        culture = CultureInfo.CurrentCulture.Name,
+        sessionsLabel = Localizer["Sessions"].Value,
+        labels = r.Rows.Select(row => UnitLabel(row.Number)).ToList(),
+        series = r.Series.Select(s => new
+        {
+            name = s.Name,
+            data = r.Rows.Select(row => Math.Round(row.Value(s.Key)?.Energy ?? 0, 3)).ToList(),
+            sessions = r.Rows.Select(row => row.Value(s.Key)?.Sessions ?? 0).ToList()
+        }).ToList(),
+        previous = new { label = string.Format(Localizer["PreviousYear"].Value, f.Year - 1), data = r.PreviousYear.Select(v => Math.Round(v, 3)).ToList() },
+        years = new
+        {
+            labels = r.Years.Select(y => y.Number.ToString()).ToList(),
+            series = r.Series.Select(s => new
+            {
+                name = s.Name,
+                data = r.Years.Select(y => Math.Round(y.Value(s.Key)?.Energy ?? 0, 3)).ToList(),
+                sessions = r.Years.Select(y => y.Value(s.Key)?.Sessions ?? 0).ToList()
+            }).ToList()
+        }
+    };
+}
+@functions {
+    string UnitLabel(int number) => Model.Filter.Month.HasValue
+        ? new DateTime(Model.Filter.Year, Model.Filter.Month.Value, number).ToString("ddd d", CultureInfo.CurrentCulture)
+        : CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(number);
+
+    static string Kwh(double value) => value.ToString("N1", CultureInfo.CurrentCulture);
+
+    static string Hours(TimeSpan time) => $"{((int)time.TotalHours).ToString("N0", CultureInfo.CurrentCulture)}:{time.Minutes:00} h";
+
+    void FilterDropdown(string name, string label, List<StatisticsSeries> options, ISet<string> selected)
+    {
+        <div class="dropdown d-inline-block mr-2 mb-2">
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                @label: @(selected.Count == 0 ? Localizer["All"].Value : string.Format(Localizer["SelectedCount"].Value, selected.Count))
+            </button>
+            <div class="dropdown-menu stat-filter-menu" onclick="event.stopPropagation()">
+                @foreach (StatisticsSeries option in options)
+                {
+                    <label class="dropdown-item mb-0">
+                        <input type="checkbox" name="@name" value="@option.Key" checked="@selected.Contains(option.Key)" /> @option.Name
+                    </label>
+                }
+                <div class="dropdown-divider"></div>
+                <div class="px-3 small text-muted">@Localizer["NoneSelectedIsAll"]</div>
+            </div>
+        </div>
+    }
+}
+
+<h1 class="h3 mt-3">@ViewData["Title"]</h1>
+
+<form method="get" asp-action="Statistics" class="mt-3">
+    <input type="hidden" name="year" value="@f.Year" />
+    <div class="d-flex flex-wrap align-items-center">
+        <div class="btn-group mr-2 mb-2" role="group" aria-label="@Localizer["Year"]">
+            @if (f.Year > firstYear)
+            {
+                <a class="btn btn-outline-secondary" href="@baseUrl?@Model.Query(f.Year - 1, f.Month)" title="@(f.Year - 1)"><i class="fas fa-chevron-left"></i></a>
+            }
+            else
+            {
+                <span class="btn btn-outline-secondary disabled"><i class="fas fa-chevron-left"></i></span>
+            }
+            <span class="btn btn-outline-secondary disabled stat-year">@f.Year</span>
+            @if (f.Year < Model.CurrentYear)
+            {
+                <a class="btn btn-outline-secondary" href="@baseUrl?@Model.Query(f.Year + 1, f.Month)" title="@(f.Year + 1)"><i class="fas fa-chevron-right"></i></a>
+            }
+            else
+            {
+                <span class="btn btn-outline-secondary disabled"><i class="fas fa-chevron-right"></i></span>
+            }
+        </div>
+        <select name="month" class="form-control w-auto mr-2 mb-2" onchange="this.form.submit()" aria-label="@Localizer["Month"]">
+            <option value="">@Localizer["WholeYear"]</option>
+            @for (int m = 1; m <= 12; m++)
+            {
+                <option value="@m" selected="@(f.Month == m)">@CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)</option>
+            }
+        </select>
+        <label class="mb-2 mr-1 text-muted" for="split">@Localizer["SplitBy"]</label>
+        <select id="split" name="split" class="form-control w-auto mr-3 mb-2" onchange="this.form.submit()">
+            <option value="Connector" selected="@(f.Split == StatisticsSplit.Connector)">@Localizer["SplitConnector"]</option>
+            <option value="Tag" selected="@(f.Split == StatisticsSplit.Tag)">@Localizer["SplitTag"]</option>
+            <option value="Group" selected="@(f.Split == StatisticsSplit.Group)">@Localizer["SplitGroup"]</option>
+        </select>
+    </div>
+    <div class="d-flex flex-wrap align-items-center">
+        @{ FilterDropdown("cp", Localizer["FilterConnectors"].Value, Model.ConnectorOptions, f.Connectors); }
+        @{ FilterDropdown("grp", Localizer["FilterGroups"].Value, Model.GroupOptions, f.Groups); }
+        @{ FilterDropdown("tag", Localizer["FilterTags"].Value, Model.TagOptions, f.Tags); }
+        <button type="submit" class="btn btn-primary mr-2 mb-2">@Localizer["Apply"]</button>
+        <a class="btn btn-link mb-2" href="@resetUrl">@Localizer["Reset"]</a>
+    </div>
+</form>
+
+@if (r.Total.Sessions == 0)
+{
+    <div class="alert alert-info mt-3">@string.Format(Localizer["NoData"].Value, periodName)</div>
+}
+else
+{
+    <div class="stat-kpis mt-3">
+        <div class="card stat-kpi">
+            <div class="card-body">
+                <div class="stat-kpi-label">@string.Format(Localizer["Energy"].Value, periodName)</div>
+                <div class="stat-kpi-value">@Kwh(r.Total.Energy) <small>kWh</small></div>
+                @if (change.HasValue)
+                {
+                    <div class="small @(change.Value >= 0 ? "text-success" : "text-danger")">
+                        <i class="fas @(change.Value >= 0 ? "fa-arrow-up" : "fa-arrow-down")"></i>
+                        @string.Format(Localizer["VsPrevious"].Value, Math.Abs(change.Value).ToString("N0"), f.Year - 1)
+                        @if (r.To > f.NowLocal)
+                        {
+                            <span class="text-muted">@Localizer["SamePeriod"]</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="card stat-kpi">
+            <div class="card-body">
+                <div class="stat-kpi-label">@Localizer["Sessions"]</div>
+                <div class="stat-kpi-value">@r.Total.Sessions</div>
+                <div class="small text-muted">@string.Format(Localizer["PerSession"].Value, Kwh(r.Total.Energy / r.Total.Sessions))</div>
+            </div>
+        </div>
+        @if (r.ElapsedUnits > 0)
+        {
+            <div class="card stat-kpi">
+                <div class="card-body">
+                    <div class="stat-kpi-label">@(perDay ? Localizer["PerDay"] : Localizer["PerMonth"])</div>
+                    <div class="stat-kpi-value">@Kwh(r.Total.Energy / r.ElapsedUnits) <small>kWh</small></div>
+                </div>
+            </div>
+        }
+        <div class="card stat-kpi">
+            <div class="card-body">
+                <div class="stat-kpi-label" title="@Localizer["PlugTimeHint"]">@Localizer["PlugTime"] <i class="fas fa-circle-info text-muted"></i></div>
+                <div class="stat-kpi-value">@Hours(r.Total.PlugTime)</div>
+                <div class="small text-muted">@string.Format(Localizer["PerSessionPlugTime"].Value, Hours(r.Total.PlugTime / r.Total.Sessions))</div>
+            </div>
+        </div>
+    </div>
+
+    @if (r.MeterDecreasedCount > 0)
+    {
+        <div class="alert alert-warning small mt-3 mb-0">
+            <i class="fas fa-triangle-exclamation"></i> @string.Format(Localizer["MeterDecreasedHint"].Value, r.MeterDecreasedCount)
+        </div>
+    }
+
+    <div class="card mt-3">
+        <div class="card-body">
+            <h2 class="h6 card-title">@(perDay ? Localizer["ChartPerDay"] : Localizer["ChartPerMonth"]) – @periodName</h2>
+            <div class="stat-chart"><canvas id="periodChart" role="img" aria-label="@(perDay ? Localizer["ChartPerDay"] : Localizer["ChartPerMonth"])"></canvas></div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-end mt-4">
+        <h2 class="h5 mb-2">@periodName</h2>
+        <div class="mb-2">
+            @Localizer["Export"]
+            <a href="@Url.Action("StatisticsCsv")?@Model.Query(f.Year, f.Month)" title="@Localizer["ExportCsv"]"><i class="fas fa-file-csv"></i></a>
+            <a href="@Url.Action("StatisticsXlsx")?@Model.Query(f.Year, f.Month)" title="@Localizer["ExportXlsx"]"><i class="fas fa-file-excel"></i></a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered table-hover stat-table">
+            <thead class="thead-light">
+                <tr>
+                    <th>@(perDay ? Localizer["DayCol"] : Localizer["MonthCol"])</th>
+                    @foreach (StatisticsSeries s in r.Series)
+                    {
+                        <th class="text-right">@s.Name</th>
+                    }
+                    <th class="text-right">@Localizer["Total"]</th>
+                    <th class="text-right">@Localizer["Sessions"]</th>
+                    <th class="text-right text-muted">@string.Format(Localizer["PreviousYear"].Value, f.Year - 1)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (StatisticsRow row in r.Rows)
+                {
+                    <tr>
+                        <td>@(perDay ? UnitLabel(row.Number) : CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(row.Number))</td>
+                        @foreach (StatisticsSeries s in r.Series)
+                        {
+                            StatisticsCell cell = row.Value(s.Key);
+                            if (cell == null)
+                            {
+                                <td class="text-right text-muted">–</td>
+                            }
+                            else
+                            {
+                                <td class="text-right" title="@string.Format(Localizer["SessionsTooltip"].Value, cell.Sessions)">@Kwh(cell.Energy)</td>
+                            }
+                        }
+                        <td class="text-right font-weight-bold">@(row.Total.Sessions > 0 ? Kwh(row.Total.Energy) : "–")</td>
+                        <td class="text-right">@(row.Total.Sessions > 0 ? row.Total.Sessions.ToString() : "–")</td>
+                        <td class="text-right text-muted">@(r.PreviousYear[row.Number - 1] > 0 ? Kwh(r.PreviousYear[row.Number - 1]) : "–")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="font-weight-bold">
+                    <td>@Localizer["Total"]</td>
+                    @foreach (StatisticsSeries s in r.Series)
+                    {
+                        double energy = r.Rows.Sum(row => row.Value(s.Key)?.Energy ?? 0);
+                        int sessions = r.Rows.Sum(row => row.Value(s.Key)?.Sessions ?? 0);
+                        <td class="text-right" title="@string.Format(Localizer["SessionsTooltip"].Value, sessions)">@(sessions > 0 ? Kwh(energy) : "–")</td>
+                    }
+                    <td class="text-right">@Kwh(r.Total.Energy)</td>
+                    <td class="text-right">@r.Total.Sessions</td>
+                    <td class="text-right text-muted">@Kwh(r.PreviousYear.Sum())</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
+
+@if (r.Years.Count > 0)
+{
+    <h2 class="h5 mt-4 mb-2">@Localizer["YearsTitle"]</h2>
+    <div class="card">
+        <div class="card-body">
+            <div class="stat-chart stat-chart-small"><canvas id="yearChart" role="img" aria-label="@Localizer["YearsTitle"]"></canvas></div>
+        </div>
+    </div>
+    <div class="table-responsive mt-3">
+        <table class="table table-sm table-bordered table-hover stat-table">
+            <thead class="thead-light">
+                <tr>
+                    <th>@Localizer["YearCol"]</th>
+                    @foreach (StatisticsSeries s in r.Series)
+                    {
+                        <th class="text-right">@s.Name</th>
+                    }
+                    <th class="text-right">@Localizer["Total"]</th>
+                    <th class="text-right">@Localizer["Sessions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (StatisticsRow year in r.Years)
+                {
+                    <tr class="@(year.Number == f.Year ? "font-weight-bold" : "")">
+                        <td><a href="@baseUrl?@Model.Query(year.Number, null)">@year.Number</a></td>
+                        @foreach (StatisticsSeries s in r.Series)
+                        {
+                            StatisticsCell cell = year.Value(s.Key);
+                            if (cell == null)
+                            {
+                                <td class="text-right text-muted">–</td>
+                            }
+                            else
+                            {
+                                <td class="text-right" title="@string.Format(Localizer["SessionsTooltip"].Value, cell.Sessions)">@Kwh(cell.Energy)</td>
+                            }
+                        }
+                        <td class="text-right">@Kwh(year.Total.Energy)</td>
+                        <td class="text-right">@year.Total.Sessions</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<p class="small text-muted mt-3">@Localizer["Note"]</p>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const d = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chartData));
+            const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            Chart.defaults.color = dark ? '#c9cdd2' : '#495057';
+            Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.1)';
+            Chart.defaults.maintainAspectRatio = false;
+            const palette = ['#4e79a7', '#f28e2b', '#59a14f', '#e15759', '#76b7b2', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
+            const nf = new Intl.NumberFormat(d.culture || undefined, { maximumFractionDigits: 1 });
+
+            function barSets(series) {
+                return series.map((s, i) => ({
+                    type: 'bar', label: s.name, data: s.data, sessions: s.sessions,
+                    backgroundColor: palette[i % palette.length], stack: 'energy', order: 2
+                }));
+            }
+
+            function options(withSessions) {
+                return {
+                    interaction: { mode: 'index', intersect: false },
+                    scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, title: { display: true, text: 'kWh' } } },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12 } },
+                        tooltip: {
+                            filter: (item) => item.parsed.y !== 0,
+                            callbacks: {
+                                label: (c) => {
+                                    let text = `${c.dataset.label}: ${nf.format(c.parsed.y)} kWh`;
+                                    if (withSessions && c.dataset.sessions) text += ` · ${c.dataset.sessions[c.dataIndex]} ${d.sessionsLabel}`;
+                                    return text;
+                                }
+                            }
+                        }
+                    }
+                };
+            }
+
+            const period = document.getElementById('periodChart');
+            if (period) {
+                const sets = barSets(d.series);
+                if (d.previous.data.some(v => v > 0)) {
+                    // previous year as line (not stacked)
+                    sets.push({
+                        type: 'line', label: d.previous.label, data: d.previous.data, stack: 'previous', order: 1,
+                        borderColor: dark ? '#9aa0a6' : '#6c757d', backgroundColor: 'transparent',
+                        borderDash: [5, 4], pointRadius: 2, cubicInterpolationMode: 'monotone'
+                    });
+                }
+                new Chart(period, { data: { labels: d.labels, datasets: sets }, options: options(true) });
+            }
+
+            const years = document.getElementById('yearChart');
+            if (years) {
+                new Chart(years, { data: { labels: d.years.labels, datasets: barSets(d.years.series) }, options: options(true) });
+            }
+        })();
+    </script>
+}

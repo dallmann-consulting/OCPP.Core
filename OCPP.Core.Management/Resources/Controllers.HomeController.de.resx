@@ -189,4 +189,22 @@
   <data name="TransactionID" xml:space="preserve">
     <value>Transaktions-ID</value>
   </data>
+  <data name="StatisticsNoGroup" xml:space="preserve">
+    <value>(ohne Gruppe)</value>
+  </data>
+  <data name="StatisticsTotal" xml:space="preserve">
+    <value>Summe</value>
+  </data>
+  <data name="StatisticsMonth" xml:space="preserve">
+    <value>Monat</value>
+  </data>
+  <data name="StatisticsDay" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="StatisticsSheetEnergy" xml:space="preserve">
+    <value>kWh</value>
+  </data>
+  <data name="StatisticsSheetSessions" xml:space="preserve">
+    <value>Ladevorgänge</value>
+  </data>
 </root>

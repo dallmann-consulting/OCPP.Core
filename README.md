@@ -93,6 +93,8 @@ If you click on a charge point/connector tile you get a list of the latest trans
 
 ![Overview](images/Transactions.png)
 
+Administrators also find a **statistics** page (menu "Administration"): charged energy per month (or per day of a month) and per year, split by connector, charge tag or tag group, with filters, a comparison with the previous year, plug-in times and an export as CSV/Excel. Completed charging sessions count in the month in which they started.
+
 The Web-UI has two different roles. A normal user can see the charge points and transactions (screenshots above). An Administrator can also create and edit the charge stations, charge tags, connectors and can also manage user accounts.
 
 ### Multi connector behavior

@@ -117,6 +117,54 @@ a:hover {
     display: inline !important;
 }
 
+/* Statistics */
+.stat-kpis {
+    display: grid;
+    grid-gap: 15px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.stat-kpi-label {
+    font-size: .85rem;
+    color: #6c757d;
+}
+
+.stat-kpi-value {
+    font-size: 1.6rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.stat-kpi-value small {
+    font-size: .9rem;
+    font-weight: 400;
+}
+
+.stat-chart {
+    position: relative;
+    height: 340px;
+}
+
+.stat-chart-small {
+    height: 240px;
+}
+
+.btn-outline-secondary.disabled.stat-year {
+    min-width: 4.5rem;
+    font-weight: 600;
+    color: inherit;
+    opacity: 1;
+}
+
+.stat-filter-menu {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.stat-table td, .stat-table th {
+    white-space: nowrap;
+}
+
 
 /* Dark mode: follows the system setting of the browser/OS (prefers-color-scheme).
    Bootstrap 4 has no dark mode => the components used in the views are overridden here.
@@ -152,7 +200,7 @@ a:hover {
         color: var(--dm-text-muted) !important;
     }
 
-    .text-secondary {
+    .text-secondary, .stat-kpi-label {
         color: var(--dm-text-muted) !important;
     }
 
