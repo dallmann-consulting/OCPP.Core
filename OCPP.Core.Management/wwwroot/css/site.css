@@ -116,3 +116,260 @@ a:hover {
 .inline-label {
     display: inline !important;
 }
+
+
+/* Dark mode: follows the system setting of the browser/OS (prefers-color-scheme).
+   Bootstrap 4 has no dark mode => the components used in the views are overridden here.
+-------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --dm-bg: #1e1f22;
+        --dm-surface: #2b2d31;
+        --dm-surface-raised: #33363b;
+        --dm-input: #232428;
+        --dm-border: #44474e;
+        --dm-text: #dee2e6;
+        --dm-text-muted: #a0a6ad;
+        --dm-hover: rgba(255, 255, 255, .08);
+        --dm-stripe: rgba(255, 255, 255, .06);
+        --dm-link: #8ab4f8;
+    }
+
+    body {
+        background-color: var(--dm-bg);
+        color: var(--dm-text);
+    }
+
+    a, a:hover {
+        color: var(--dm-text);
+    }
+
+    hr {
+        border-top-color: var(--dm-border);
+    }
+
+    .text-muted {
+        color: var(--dm-text-muted) !important;
+    }
+
+    .text-secondary {
+        color: var(--dm-text-muted) !important;
+    }
+
+    .bg-light {
+        background-color: var(--dm-surface) !important;
+    }
+
+    .border-top, .border-bottom {
+        border-color: var(--dm-border) !important;
+    }
+
+    /* Navigation */
+    .navbar-light .navbar-brand,
+    .navbar-light .navbar-brand:hover,
+    .navbar-light .navbar-nav .nav-link:hover,
+    .navbar-light .navbar-nav .active > .nav-link,
+    .navbar-light .navbar-nav .show > .nav-link {
+        color: #fff;
+    }
+
+    .navbar-light .navbar-nav .nav-link {
+        color: rgba(255, 255, 255, .65);
+    }
+
+    .navbar-light .navbar-toggler {
+        border-color: rgba(255, 255, 255, .15);
+    }
+
+    .navbar-light .navbar-toggler-icon {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.65%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+    }
+
+    .dropdown-menu {
+        background-color: var(--dm-surface-raised);
+        border-color: var(--dm-border);
+    }
+
+    .dropdown-item {
+        color: var(--dm-text);
+    }
+
+    .dropdown-item:hover, .dropdown-item:focus {
+        color: #fff;
+        background-color: var(--dm-hover);
+    }
+
+    .dropdown-divider {
+        border-top-color: var(--dm-border);
+    }
+
+    /* Cards (overview tiles, diagnostics) */
+    .card {
+        background-color: var(--dm-surface);
+        border-color: var(--dm-border);
+    }
+
+    .card-header, .card-footer {
+        background-color: rgba(255, 255, 255, .03);
+        border-color: var(--dm-border);
+    }
+
+    .successColor {
+        background-color: #1f5130;
+    }
+
+    .errorColor {
+        background-color: #6e2a35;
+    }
+
+    .unavailableColor {
+        background-color: #4a4c50;
+    }
+
+    /* Tables */
+    .table {
+        color: var(--dm-text);
+    }
+
+    .table th, .table td, .table thead th,
+    .table-bordered, .table-bordered th, .table-bordered td {
+        border-color: var(--dm-border);
+    }
+
+    .table-striped tbody tr:nth-of-type(odd) {
+        background-color: var(--dm-stripe);
+    }
+
+    .table-hover tbody tr:hover {
+        color: #fff;
+        background-color: var(--dm-hover);
+    }
+
+    .table .thead-light th {
+        color: var(--dm-text);
+        background-color: var(--dm-surface-raised);
+        border-color: var(--dm-border);
+    }
+
+    .table .thead-dark th {
+        background-color: #15161a;
+        border-color: var(--dm-border);
+    }
+
+    /* Forms */
+    .form-control,
+    .form-control:focus {
+        color: var(--dm-text);
+        background-color: var(--dm-input);
+    }
+
+    .form-control {
+        border-color: var(--dm-border);
+    }
+
+    .form-control::placeholder {
+        color: #7d838a;
+    }
+
+    .form-control:disabled, .form-control[readonly] {
+        background-color: var(--dm-surface-raised);
+    }
+
+    .input-group-text {
+        color: var(--dm-text);
+        background-color: var(--dm-surface-raised);
+        border-color: var(--dm-border);
+    }
+
+    .btn-outline-secondary {
+        color: #b9bec4;
+        border-color: #6c757d;
+    }
+
+    /* Pagination */
+    .page-link {
+        color: var(--dm-link);
+        background-color: var(--dm-surface);
+        border-color: var(--dm-border);
+    }
+
+    .page-link:hover {
+        color: #fff;
+        background-color: var(--dm-surface-raised);
+        border-color: var(--dm-border);
+    }
+
+    .page-item.disabled .page-link {
+        color: #6c737a;
+        background-color: var(--dm-surface);
+        border-color: var(--dm-border);
+    }
+
+    /* Alerts */
+    .alert-danger {
+        color: #f5a9b1;
+        background-color: #3b1d21;
+        border-color: #5e2b31;
+    }
+
+    .alert-warning {
+        color: #ffe08a;
+        background-color: #3a3015;
+        border-color: #5c4b1d;
+    }
+
+    .alert-info {
+        color: #94dfee;
+        background-color: #10323a;
+        border-color: #1d4d58;
+    }
+
+    .alert-success {
+        color: #a3e4b6;
+        background-color: #173a24;
+        border-color: #255636;
+    }
+
+    .alert .alert-link {
+        color: inherit;
+    }
+
+    /* Dialogs (bootstrap-dialog) */
+    .modal-content {
+        background-color: var(--dm-surface);
+        border-color: var(--dm-border);
+    }
+
+    .modal-header, .modal-footer {
+        border-color: var(--dm-border);
+    }
+
+    .bootstrap-dialog.type-default .modal-header {
+        background-color: var(--dm-surface-raised);
+    }
+
+    .bootstrap-dialog.type-default .bootstrap-dialog-title,
+    .close, .close:hover {
+        color: var(--dm-text);
+        text-shadow: none;
+    }
+
+    /* Date picker (bootstrap-datepicker) */
+    .datepicker table tr td.day:hover,
+    .datepicker table tr td.focused,
+    .datepicker table tr td span:hover,
+    .datepicker .datepicker-switch:hover,
+    .datepicker .prev:hover,
+    .datepicker .next:hover,
+    .datepicker tfoot tr th:hover {
+        background: var(--dm-hover);
+    }
+
+    .datepicker-dropdown:after {
+        border-bottom-color: var(--dm-surface-raised);
+    }
+
+    .datepicker-dropdown.datepicker-orient-top:after {
+        border-top-color: var(--dm-surface-raised);
+    }
+}
